@@ -1,3 +1,6 @@
+import json
+import shutil
+from datetime import datetime
 from pathlib import Path
 
 LOG_FILENAME = ".organizer_log.json"
@@ -56,3 +59,57 @@ def scan_directory(target_dir):
         stats[category]["count"] += 1
         stats[category]["bytes"] += entry.stat().st_size
     return dict(sorted(stats.items(), key=lambda item: (-item[1]["bytes"], item[0])))
+
+
+def unique_destination(dest):
+    """Nếu file đích đã tồn tại, tự động thêm (1), (2)... để tránh ghi đè."""
+    if not dest.exists():
+        return dest
+    stem = dest.stem
+    suffix = dest.suffix
+    parent = dest.parent
+    counter = 1
+    while True:
+        candidate = parent / f"{stem} ({counter}){suffix}"
+        if not candidate.exists():
+            return candidate
+        counter += 1
+
+
+def organize_directory(target_dir, dry_run=False, by_date=False):
+    """Phân loại và di chuyển file vào thư mục con, hỗ trợ dry-run và lưu log undo."""
+    root = _validate_dir(target_dir)
+    planned = []
+    reserved = set()
+
+    for entry in sorted(root.iterdir(), key=lambda p: p.name.lower()):
+        if not entry.is_file() or entry.name == LOG_FILENAME:
+            continue
+        category = classify_file(entry)
+        dest_dir = root / category
+        if by_date:
+            mtime = datetime.fromtimestamp(entry.stat().st_mtime)
+            dest_dir = dest_dir / mtime.strftime("%Y-%m")
+
+        candidate = unique_destination(dest_dir / entry.name)
+        while candidate in reserved:
+            candidate = unique_destination(
+                candidate.with_name(f"{candidate.stem}_dup{candidate.suffix}")
+            )
+        reserved.add(candidate)
+        planned.append((entry, candidate))
+
+    if dry_run:
+        return [(str(src), str(dst)) for src, dst in planned]
+
+    moved = []
+    for src, dst in planned:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(dst))
+        moved.append({"from": str(src), "to": str(dst)})
+
+    if moved:
+        log_path = root / LOG_FILENAME
+        log_path.write_text(json.dumps(moved, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    return [(item["from"], item["to"]) for item in moved]
