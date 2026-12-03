@@ -113,3 +113,36 @@ def organize_directory(target_dir, dry_run=False, by_date=False):
         log_path.write_text(json.dumps(moved, ensure_ascii=False, indent=2), encoding="utf-8")
 
     return [(item["from"], item["to"]) for item in moved]
+
+
+def undo_organize(target_dir):
+    """Hoàn tác lần dọn dẹp gần nhất dựa trên file log .organizer_log.json."""
+    root = _validate_dir(target_dir)
+    log_path = root / LOG_FILENAME
+    if not log_path.exists():
+        return 0
+
+    records = json.loads(log_path.read_text(encoding="utf-8"))
+    restored = 0
+    touched_dirs = []
+
+    for item in reversed(records):
+        src = Path(item["to"])
+        dst = Path(item["from"])
+        if src.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), str(dst))
+            restored += 1
+            touched_dirs.append(src.parent)
+
+    for folder in touched_dirs:
+        current = folder
+        while current != root and current.exists():
+            try:
+                current.rmdir()
+                current = current.parent
+            except OSError:
+                break
+
+    log_path.unlink(missing_ok=True)
+    return restored
