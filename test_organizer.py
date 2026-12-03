@@ -2,7 +2,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from organizer import LOG_FILENAME, classify_file, format_size, scan_directory
+from organizer import (
+    LOG_FILENAME,
+    classify_file,
+    format_size,
+    organize_directory,
+    scan_directory,
+    undo_organize,
+)
 
 
 class TestClassificationAndSize(unittest.TestCase):
@@ -49,6 +56,66 @@ class TestScanDirectory(unittest.TestCase):
     def test_scan_missing_directory_raises(self):
         with self.assertRaises(FileNotFoundError):
             scan_directory(self.root / "does_not_exist")
+
+
+class TestOrganizeAndUndo(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_organize_moves_files_and_writes_log(self):
+        (self.root / "anh.png").write_bytes(b"img")
+        (self.root / "bao_cao.pdf").write_bytes(b"pdf")
+        (self.root / "note.xyz").write_bytes(b"other")
+
+        moved = organize_directory(self.root)
+        self.assertEqual(len(moved), 3)
+        self.assertTrue((self.root / "Images" / "anh.png").exists())
+        self.assertTrue((self.root / "Documents" / "bao_cao.pdf").exists())
+        self.assertTrue((self.root / "Others" / "note.xyz").exists())
+        self.assertTrue((self.root / LOG_FILENAME).exists())
+
+    def test_organize_dry_run_makes_no_changes(self):
+        (self.root / "anh.png").write_bytes(b"img")
+        planned = organize_directory(self.root, dry_run=True)
+        self.assertEqual(len(planned), 1)
+        self.assertTrue((self.root / "anh.png").exists())
+        self.assertFalse((self.root / "Images").exists())
+        self.assertFalse((self.root / LOG_FILENAME).exists())
+
+    def test_organize_handles_name_collision_safely(self):
+        (self.root / "Images").mkdir()
+        (self.root / "Images" / "pic.jpg").write_bytes(b"old")
+        (self.root / "pic.jpg").write_bytes(b"new")
+
+        organize_directory(self.root)
+        self.assertEqual((self.root / "Images" / "pic.jpg").read_bytes(), b"old")
+        self.assertEqual((self.root / "Images" / "pic (1).jpg").read_bytes(), b"new")
+
+    def test_organize_by_date_creates_year_month_subfolders(self):
+        (self.root / "main.py").write_text("print(1)", encoding="utf-8")
+        moved = organize_directory(self.root, by_date=True)
+        self.assertEqual(len(moved), 1)
+        dest_path = Path(moved[0][1])
+        self.assertEqual(dest_path.parent.parent.name, "Code")
+        self.assertRegex(dest_path.parent.name, r"^\d{4}-\d{2}$")
+
+    def test_undo_restores_files_and_removes_empty_dirs(self):
+        (self.root / "a.jpg").write_bytes(b"1")
+        (self.root / "b.pdf").write_bytes(b"2")
+        organize_directory(self.root)
+
+        restored = undo_organize(self.root)
+        self.assertEqual(restored, 2)
+        self.assertTrue((self.root / "a.jpg").exists())
+        self.assertTrue((self.root / "b.pdf").exists())
+        self.assertFalse((self.root / "Images").exists())
+        self.assertFalse((self.root / "Documents").exists())
+        self.assertFalse((self.root / LOG_FILENAME).exists())
+
+    def test_undo_without_log_returns_zero(self):
+        self.assertEqual(undo_organize(self.root), 0)
 
 
 if __name__ == "__main__":
