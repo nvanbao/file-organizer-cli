@@ -5,6 +5,7 @@ from pathlib import Path
 from organizer import (
     LOG_FILENAME,
     classify_file,
+    find_duplicates,
     format_size,
     organize_directory,
     scan_directory,
@@ -116,6 +117,31 @@ class TestOrganizeAndUndo(unittest.TestCase):
 
     def test_undo_without_log_returns_zero(self):
         self.assertEqual(undo_organize(self.root), 0)
+
+
+class TestFindDuplicates(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_finds_duplicates_across_subdirectories(self):
+        sub = self.root / "sub"
+        sub.mkdir()
+        (self.root / "copy1.txt").write_bytes(b"hello world")
+        (sub / "copy2.txt").write_bytes(b"hello world")
+        (self.root / "same_size_diff.txt").write_bytes(b"HELLO WORLD")
+        (self.root / "unique.txt").write_bytes(b"unique")
+
+        dups = find_duplicates(self.root)
+        self.assertEqual(len(dups), 1)
+        self.assertEqual(dups[0]["size"], 11)
+        self.assertEqual(len(dups[0]["files"]), 2)
+
+    def test_no_duplicates_returns_empty_list(self):
+        (self.root / "a.txt").write_bytes(b"aaa")
+        (self.root / "b.txt").write_bytes(b"bbb")
+        self.assertEqual(find_duplicates(self.root), [])
 
 
 if __name__ == "__main__":

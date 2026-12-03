@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 from datetime import datetime
@@ -146,3 +147,40 @@ def undo_organize(target_dir):
 
     log_path.unlink(missing_ok=True)
     return restored
+
+
+def file_sha256(path, chunk_size=65536):
+    """Tính mã băm SHA-256 theo từng khối nhỏ để tiết kiệm RAM."""
+    hasher = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(chunk_size)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def find_duplicates(target_dir):
+    """Tìm các nhóm file trùng nội dung bằng cách lọc theo kích thước rồi băm SHA-256."""
+    root = _validate_dir(target_dir)
+    by_size = {}
+    for entry in root.rglob("*"):
+        if not entry.is_file() or entry.name == LOG_FILENAME:
+            continue
+        size = entry.stat().st_size
+        by_size.setdefault(size, []).append(entry)
+
+    duplicates = []
+    for size, paths in by_size.items():
+        if len(paths) < 2:
+            continue
+        by_hash = {}
+        for p in paths:
+            digest = file_sha256(p)
+            by_hash.setdefault(digest, []).append(str(p))
+        for digest, group in by_hash.items():
+            if len(group) > 1:
+                duplicates.append({"hash": digest, "size": size, "files": sorted(group)})
+
+    return sorted(duplicates, key=lambda d: (-d["size"], d["hash"]))
