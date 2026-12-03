@@ -1,0 +1,59 @@
+import io
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from cli import run
+
+
+class TestCli(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def run_cli(self, *args):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = run(list(args))
+        return code, buf.getvalue()
+
+    def test_scan_command(self):
+        (self.root / "photo.png").write_bytes(b"1234")
+        code, out = self.run_cli("scan", str(self.root))
+        self.assertEqual(code, 0)
+        self.assertIn("Images", out)
+        self.assertIn("1 file", out)
+
+    def test_organize_dry_run_and_undo(self):
+        (self.root / "doc.pdf").write_bytes(b"abc")
+        code, out = self.run_cli("organize", str(self.root), "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("[DRY-RUN]", out)
+        self.assertTrue((self.root / "doc.pdf").exists())
+
+        code, out = self.run_cli("organize", str(self.root))
+        self.assertEqual(code, 0)
+        self.assertTrue((self.root / "Documents" / "doc.pdf").exists())
+
+        code, out = self.run_cli("undo", str(self.root))
+        self.assertEqual(code, 0)
+        self.assertIn("Đã hoàn tác 1 file", out)
+        self.assertTrue((self.root / "doc.pdf").exists())
+
+    def test_duplicates_command(self):
+        (self.root / "a.txt").write_bytes(b"same")
+        (self.root / "b.txt").write_bytes(b"same")
+        code, out = self.run_cli("duplicates", str(self.root))
+        self.assertEqual(code, 0)
+        self.assertIn("Nhóm 1", out)
+
+    def test_missing_directory_returns_exit_code_1(self):
+        code, out = self.run_cli("scan", str(self.root / "missing"))
+        self.assertEqual(code, 1)
+        self.assertIn("không tồn tại", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
