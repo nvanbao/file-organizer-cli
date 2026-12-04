@@ -20,11 +20,13 @@ def build_parser():
 
     p_scan = sub.add_parser("scan", help="Thống kê số lượng và dung lượng theo loại file")
     p_scan.add_argument("path", help="Đường dẫn thư mục cần quét")
+    p_scan.add_argument("--ignore", nargs="*", default=[], help="Phần mở rộng cần bỏ qua (vd: .tmp .part)")
 
     p_org = sub.add_parser("organize", help="Phân loại file vào thư mục con")
     p_org.add_argument("path", help="Đường dẫn thư mục cần dọn")
     p_org.add_argument("--dry-run", action="store_true", help="Xem trước, không di chuyển thật")
     p_org.add_argument("--by-date", action="store_true", help="Chia thêm theo thư mục YYYY-MM")
+    p_org.add_argument("--ignore", nargs="*", default=[], help="Phần mở rộng cần bỏ qua (vd: .tmp .part)")
 
     p_undo = sub.add_parser("undo", help="Hoàn tác lần dọn dẹp gần nhất")
     p_undo.add_argument("path", help="Đường dẫn thư mục cần hoàn tác")
@@ -41,7 +43,7 @@ def run(argv=None):
 
     try:
         if args.command == "scan":
-            stats = scan_directory(args.path)
+            stats = scan_directory(args.path, ignore_exts=args.ignore)
             if not stats:
                 print("Thư mục không có file nào để phân loại.")
                 return 0
@@ -49,7 +51,12 @@ def run(argv=None):
                 print(f"{cat:<12} {info['count']:>4} file  ({format_size(info['bytes'])})")
 
         elif args.command == "organize":
-            actions = organize_directory(args.path, dry_run=args.dry_run, by_date=args.by_date)
+            actions = organize_directory(
+                args.path,
+                dry_run=args.dry_run,
+                by_date=args.by_date,
+                ignore_exts=args.ignore,
+            )
             if not actions:
                 print("Không có file nào cần di chuyển.")
                 return 0

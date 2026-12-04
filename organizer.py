@@ -47,12 +47,19 @@ def _validate_dir(target_dir):
     return root
 
 
-def scan_directory(target_dir):
+def _should_ignore(path, ignore_exts=None):
+    if not ignore_exts:
+        return False
+    normalized = {ext if ext.startswith(".") else f".{ext}" for ext in (e.lower().strip() for e in ignore_exts) if ext}
+    return path.suffix.lower() in normalized
+
+
+def scan_directory(target_dir, ignore_exts=None):
     """Thống kê số lượng và tổng dung lượng file ở cấp 1 của thư mục theo từng nhóm."""
     root = _validate_dir(target_dir)
     stats = {}
     for entry in root.iterdir():
-        if not entry.is_file() or entry.name == LOG_FILENAME:
+        if not entry.is_file() or entry.name == LOG_FILENAME or _should_ignore(entry, ignore_exts):
             continue
         category = classify_file(entry)
         if category not in stats:
@@ -77,14 +84,14 @@ def unique_destination(dest):
         counter += 1
 
 
-def organize_directory(target_dir, dry_run=False, by_date=False):
+def organize_directory(target_dir, dry_run=False, by_date=False, ignore_exts=None):
     """Phân loại và di chuyển file vào thư mục con, hỗ trợ dry-run và lưu log undo."""
     root = _validate_dir(target_dir)
     planned = []
     reserved = set()
 
     for entry in sorted(root.iterdir(), key=lambda p: p.name.lower()):
-        if not entry.is_file() or entry.name == LOG_FILENAME:
+        if not entry.is_file() or entry.name == LOG_FILENAME or _should_ignore(entry, ignore_exts):
             continue
         category = classify_file(entry)
         dest_dir = root / category
