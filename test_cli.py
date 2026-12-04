@@ -54,6 +54,15 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("không tồn tại", out)
 
+    def test_ignore_flag_skips_extensions(self):
+        (self.root / "setup.exe").write_bytes(b"bin")
+        (self.root / "note.txt").write_bytes(b"txt")
+        code, out = self.run_cli("organize", str(self.root), "--ignore", ".exe")
+        self.assertEqual(code, 0)
+        self.assertIn("Đã xử lý 1 file", out)
+        self.assertTrue((self.root / "setup.exe").exists())
+        self.assertTrue((self.root / "Documents" / "note.txt").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -118,6 +118,18 @@ class TestOrganizeAndUndo(unittest.TestCase):
     def test_undo_without_log_returns_zero(self):
         self.assertEqual(undo_organize(self.root), 0)
 
+    def test_organize_and_scan_with_ignore_exts(self):
+        (self.root / "photo.jpg").write_bytes(b"img")
+        (self.root / "downloading.part").write_bytes(b"tmp")
+
+        stats = scan_directory(self.root, ignore_exts=[".part"])
+        self.assertEqual(list(stats.keys()), ["Images"])
+
+        moved = organize_directory(self.root, ignore_exts=["part"])
+        self.assertEqual(len(moved), 1)
+        self.assertTrue((self.root / "downloading.part").exists())
+        self.assertTrue((self.root / "Images" / "photo.jpg").exists())
+
 
 class TestFindDuplicates(unittest.TestCase):
     def setUp(self):
