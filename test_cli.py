@@ -1,4 +1,5 @@
 import io
+import json
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -62,6 +63,21 @@ class TestCli(unittest.TestCase):
         self.assertIn("Đã xử lý 1 file", out)
         self.assertTrue((self.root / "setup.exe").exists())
         self.assertTrue((self.root / "Documents" / "note.txt").exists())
+
+    def test_scan_and_duplicates_json_output(self):
+        (self.root / "a.txt").write_bytes(b"same")
+        (self.root / "b.txt").write_bytes(b"same")
+
+        code, out = self.run_cli("scan", str(self.root), "--json")
+        self.assertEqual(code, 0)
+        parsed = json.loads(out)
+        self.assertEqual(parsed["Documents"]["count"], 2)
+
+        code2, out2 = self.run_cli("duplicates", str(self.root), "--json")
+        self.assertEqual(code2, 0)
+        dups = json.loads(out2)
+        self.assertEqual(len(dups), 1)
+        self.assertEqual(len(dups[0]["files"]), 2)
 
 
 if __name__ == "__main__":
