@@ -15,11 +15,11 @@ Công cụ dòng lệnh Python giúp dọn dẹp, phân loại thư mục lộn 
 
 ## Cách dùng
 
-    python cli.py scan C:\Users\PC\Downloads
+    python cli.py scan C:\Users\PC\Downloads --json
     python cli.py organize C:\Users\PC\Downloads --dry-run
     python cli.py organize C:\Users\PC\Downloads --by-date --ignore .exe .part
     python cli.py undo C:\Users\PC\Downloads
-    python cli.py duplicates C:\Users\PC\Downloads
+    python cli.py duplicates C:\Users\PC\Downloads --json
 
 ## Chạy test
 
