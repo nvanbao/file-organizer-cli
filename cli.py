@@ -1,4 +1,5 @@
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -21,6 +22,7 @@ def build_parser():
     p_scan = sub.add_parser("scan", help="Thống kê số lượng và dung lượng theo loại file")
     p_scan.add_argument("path", help="Đường dẫn thư mục cần quét")
     p_scan.add_argument("--ignore", nargs="*", default=[], help="Phần mở rộng cần bỏ qua (vd: .tmp .part)")
+    p_scan.add_argument("--json", action="store_true", dest="as_json", help="Xuất kết quả dạng JSON")
 
     p_org = sub.add_parser("organize", help="Phân loại file vào thư mục con")
     p_org.add_argument("path", help="Đường dẫn thư mục cần dọn")
@@ -33,6 +35,7 @@ def build_parser():
 
     p_dup = sub.add_parser("duplicates", help="Tìm các file trùng nội dung (SHA-256)")
     p_dup.add_argument("path", help="Đường dẫn thư mục cần kiểm tra")
+    p_dup.add_argument("--json", action="store_true", dest="as_json", help="Xuất kết quả dạng JSON")
 
     return parser
 
@@ -44,6 +47,9 @@ def run(argv=None):
     try:
         if args.command == "scan":
             stats = scan_directory(args.path, ignore_exts=args.ignore)
+            if args.as_json:
+                print(json.dumps(stats, ensure_ascii=False, indent=2))
+                return 0
             if not stats:
                 print("Thư mục không có file nào để phân loại.")
                 return 0
@@ -74,6 +80,9 @@ def run(argv=None):
 
         elif args.command == "duplicates":
             groups = find_duplicates(args.path)
+            if args.as_json:
+                print(json.dumps(groups, ensure_ascii=False, indent=2))
+                return 0
             if not groups:
                 print("Không phát hiện file trùng lặp.")
                 return 0
