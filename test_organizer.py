@@ -155,6 +155,20 @@ class TestFindDuplicates(unittest.TestCase):
         (self.root / "b.txt").write_bytes(b"bbb")
         self.assertEqual(find_duplicates(self.root), [])
 
+    def test_min_size_filters_small_files(self):
+        (self.root / "empty1.txt").write_bytes(b"")
+        (self.root / "empty2.txt").write_bytes(b"")
+        (self.root / "big1.bin").write_bytes(b"x" * 100)
+        (self.root / "big2.bin").write_bytes(b"x" * 100)
+
+        dups = find_duplicates(self.root, min_size=10)
+        self.assertEqual(len(dups), 1)
+        self.assertEqual(dups[0]["size"], 100)
+
+    def test_negative_min_size_raises(self):
+        with self.assertRaises(ValueError):
+            find_duplicates(self.root, min_size=-1)
+
 
 if __name__ == "__main__":
     unittest.main()
