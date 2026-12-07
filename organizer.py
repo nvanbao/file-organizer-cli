@@ -168,14 +168,23 @@ def file_sha256(path, chunk_size=65536):
     return hasher.hexdigest()
 
 
-def find_duplicates(target_dir, min_size=0):
+def find_duplicates(target_dir, min_size=0, include_exts=None):
     """Tìm các nhóm file trùng nội dung bằng cách lọc theo kích thước rồi băm SHA-256."""
     if min_size < 0:
         raise ValueError("min_size không được âm")
+    allowed = None
+    if include_exts:
+        allowed = {
+            ext if ext.startswith(".") else f".{ext}"
+            for ext in (e.lower().strip() for e in include_exts)
+            if ext
+        }
     root = _validate_dir(target_dir)
     by_size = {}
     for entry in root.rglob("*"):
         if not entry.is_file() or entry.name == LOG_FILENAME:
+            continue
+        if allowed and entry.suffix.lower() not in allowed:
             continue
         size = entry.stat().st_size
         if size < min_size:

@@ -36,6 +36,7 @@ def build_parser():
     p_dup = sub.add_parser("duplicates", help="Tìm các file trùng nội dung (SHA-256)")
     p_dup.add_argument("path", help="Đường dẫn thư mục cần kiểm tra")
     p_dup.add_argument("--min-size", type=int, default=0, help="Bỏ qua file nhỏ hơn N byte")
+    p_dup.add_argument("--ext", nargs="*", default=[], help="Chỉ kiểm tra các đuôi file này (vd: .jpg .png)")
     p_dup.add_argument("--json", action="store_true", dest="as_json", help="Xuất kết quả dạng JSON")
 
     return parser
@@ -80,7 +81,7 @@ def run(argv=None):
                 print(f"Đã hoàn tác {restored} file về vị trí cũ.")
 
         elif args.command == "duplicates":
-            groups = find_duplicates(args.path, min_size=args.min_size)
+            groups = find_duplicates(args.path, min_size=args.min_size, include_exts=args.ext)
             if args.as_json:
                 print(json.dumps(groups, ensure_ascii=False, indent=2))
                 return 0
