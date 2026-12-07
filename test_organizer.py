@@ -169,6 +169,16 @@ class TestFindDuplicates(unittest.TestCase):
         with self.assertRaises(ValueError):
             find_duplicates(self.root, min_size=-1)
 
+    def test_include_exts_filters_duplicates(self):
+        (self.root / "a.jpg").write_bytes(b"same")
+        (self.root / "b.jpg").write_bytes(b"same")
+        (self.root / "c.txt").write_bytes(b"same")
+        (self.root / "d.txt").write_bytes(b"same")
+
+        dups = find_duplicates(self.root, include_exts=["jpg"])
+        self.assertEqual(len(dups), 1)
+        self.assertTrue(all(f.endswith(".jpg") for f in dups[0]["files"]))
+
 
 if __name__ == "__main__":
     unittest.main()

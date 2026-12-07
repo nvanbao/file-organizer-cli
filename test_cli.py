@@ -79,6 +79,17 @@ class TestCli(unittest.TestCase):
         self.assertEqual(len(dups), 1)
         self.assertEqual(len(dups[0]["files"]), 2)
 
+    def test_duplicates_ext_flag(self):
+        (self.root / "1.png").write_bytes(b"imgdata")
+        (self.root / "2.png").write_bytes(b"imgdata")
+        (self.root / "1.txt").write_bytes(b"txtdata")
+        (self.root / "2.txt").write_bytes(b"txtdata")
+        code, out = self.run_cli("duplicates", str(self.root), "--ext", ".png", "--json")
+        self.assertEqual(code, 0)
+        dups = json.loads(out)
+        self.assertEqual(len(dups), 1)
+        self.assertTrue(all(p.endswith(".png") for p in dups[0]["files"]))
+
 
 if __name__ == "__main__":
     unittest.main()
