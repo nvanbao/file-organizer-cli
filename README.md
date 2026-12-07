@@ -19,7 +19,7 @@ Công cụ dòng lệnh Python giúp dọn dẹp, phân loại thư mục lộn 
     python cli.py organize C:\Users\PC\Downloads --dry-run
     python cli.py organize C:\Users\PC\Downloads --by-date --ignore .exe .part
     python cli.py undo C:\Users\PC\Downloads
-    python cli.py duplicates C:\Users\PC\Downloads --min-size 1024 --json
+    python cli.py duplicates C:\Users\PC\Downloads --min-size 1024 --ext .jpg .png --json
 
 ## Chạy test
 
