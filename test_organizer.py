@@ -5,6 +5,7 @@ from pathlib import Path
 from organizer import (
     LOG_FILENAME,
     classify_file,
+    clean_empty_dirs,
     find_duplicates,
     format_size,
     organize_directory,
@@ -178,6 +179,28 @@ class TestFindDuplicates(unittest.TestCase):
         dups = find_duplicates(self.root, include_exts=["jpg"])
         self.assertEqual(len(dups), 1)
         self.assertTrue(all(f.endswith(".jpg") for f in dups[0]["files"]))
+
+
+class TestCleanEmptyDirs(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_removes_nested_empty_dirs_and_keeps_non_empty(self):
+        (self.root / "empty_parent" / "empty_child").mkdir(parents=True)
+        keep_dir = self.root / "has_file"
+        keep_dir.mkdir()
+        (keep_dir / "keep.txt").write_text("ok", encoding="utf-8")
+
+        dry = clean_empty_dirs(self.root, dry_run=True)
+        self.assertEqual(len(dry), 2)
+        self.assertTrue((self.root / "empty_parent" / "empty_child").exists())
+
+        removed = clean_empty_dirs(self.root)
+        self.assertEqual(len(removed), 2)
+        self.assertFalse((self.root / "empty_parent").exists())
+        self.assertTrue(keep_dir.exists())
 
 
 if __name__ == "__main__":

@@ -90,6 +90,13 @@ class TestCli(unittest.TestCase):
         self.assertEqual(len(dups), 1)
         self.assertTrue(all(p.endswith(".png") for p in dups[0]["files"]))
 
+    def test_clean_empty_command(self):
+        (self.root / "empty_dir").mkdir()
+        code, out = self.run_cli("clean-empty", str(self.root))
+        self.assertEqual(code, 0)
+        self.assertIn("Đã xử lý 1 thư mục rỗng", out)
+        self.assertFalse((self.root / "empty_dir").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
