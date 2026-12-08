@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from organizer import (
+    clean_empty_dirs,
     find_duplicates,
     format_size,
     organize_directory,
@@ -38,6 +39,10 @@ def build_parser():
     p_dup.add_argument("--min-size", type=int, default=0, help="Bỏ qua file nhỏ hơn N byte")
     p_dup.add_argument("--ext", nargs="*", default=[], help="Chỉ kiểm tra các đuôi file này (vd: .jpg .png)")
     p_dup.add_argument("--json", action="store_true", dest="as_json", help="Xuất kết quả dạng JSON")
+
+    p_clean = sub.add_parser("clean-empty", help="Xóa các thư mục con rỗng")
+    p_clean.add_argument("path", help="Đường dẫn thư mục cần kiểm tra")
+    p_clean.add_argument("--dry-run", action="store_true", help="Xem trước, không xóa thật")
 
     return parser
 
@@ -92,6 +97,16 @@ def run(argv=None):
                 print(f"Nhóm {i} ({format_size(g['size'])}, sha256:{g['hash'][:8]}):")
                 for file_path in g["files"]:
                     print(f"  - {file_path}")
+
+        elif args.command == "clean-empty":
+            removed = clean_empty_dirs(args.path, dry_run=args.dry_run)
+            if not removed:
+                print("Không có thư mục rỗng nào.")
+                return 0
+            prefix = "[DRY-RUN] " if args.dry_run else ""
+            for d in removed:
+                print(f"{prefix}Xóa: {d}")
+            print(f"{prefix}Đã xử lý {len(removed)} thư mục rỗng.")
     except FileNotFoundError as err:
         print(err)
         return 1

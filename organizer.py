@@ -204,3 +204,23 @@ def find_duplicates(target_dir, min_size=0, include_exts=None):
                 duplicates.append({"hash": digest, "size": size, "files": sorted(group)})
 
     return sorted(duplicates, key=lambda d: (-d["size"], d["hash"]))
+
+
+def clean_empty_dirs(target_dir, dry_run=False):
+    """Tìm và xóa các thư mục con rỗng (duyệt từ sâu nhất lên nông nhất)."""
+    root = _validate_dir(target_dir)
+    subdirs = sorted(
+        (p for p in root.rglob("*") if p.is_dir()),
+        key=lambda p: len(p.parts),
+        reverse=True,
+    )
+    removed = []
+    planned_empty = set()
+    for d in subdirs:
+        children = list(d.iterdir())
+        if all(c in planned_empty for c in children):
+            planned_empty.add(d)
+            removed.append(str(d))
+            if not dry_run:
+                d.rmdir()
+    return sorted(removed)
