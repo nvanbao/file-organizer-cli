@@ -27,6 +27,15 @@ class TestCli(unittest.TestCase):
         self.assertIn("Images", out)
         self.assertIn("1 file", out)
 
+    def test_scan_recursive_flag(self):
+        sub = self.root / "sub"
+        sub.mkdir()
+        (sub / "pic.jpg").write_bytes(b"12345")
+        code, out = self.run_cli("scan", str(self.root), "--recursive")
+        self.assertEqual(code, 0)
+        self.assertIn("Images", out)
+        self.assertIn("1 file", out)
+
     def test_organize_dry_run_and_undo(self):
         (self.root / "doc.pdf").write_bytes(b"abc")
         code, out = self.run_cli("organize", str(self.root), "--dry-run")

@@ -59,6 +59,16 @@ class TestScanDirectory(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             scan_directory(self.root / "does_not_exist")
 
+    def test_scan_recursive_includes_subdirectories(self):
+        (self.root / "a.jpg").write_bytes(b"123")
+        sub = self.root / "nested"
+        sub.mkdir()
+        (sub / "b.png").write_bytes(b"12345")
+        stats_flat = scan_directory(self.root)
+        stats_rec = scan_directory(self.root, recursive=True)
+        self.assertEqual(stats_flat["Images"]["count"], 1)
+        self.assertEqual(stats_rec["Images"], {"count": 2, "bytes": 8})
+
 
 class TestOrganizeAndUndo(unittest.TestCase):
     def setUp(self):
