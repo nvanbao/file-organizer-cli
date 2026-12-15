@@ -36,6 +36,14 @@ class TestCli(unittest.TestCase):
         self.assertIn("Images", out)
         self.assertIn("1 file", out)
 
+    def test_scan_top_limits_output(self):
+        (self.root / "big.zip").write_bytes(b"1" * 100)
+        (self.root / "small.txt").write_bytes(b"1")
+        code, out = self.run_cli("scan", str(self.root), "--top", "1")
+        self.assertEqual(code, 0)
+        self.assertIn("Archives", out)
+        self.assertNotIn("Documents", out)
+
     def test_organize_dry_run_and_undo(self):
         (self.root / "doc.pdf").write_bytes(b"abc")
         code, out = self.run_cli("organize", str(self.root), "--dry-run")
