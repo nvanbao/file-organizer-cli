@@ -24,6 +24,7 @@ def build_parser():
     p_scan.add_argument("path", help="Đường dẫn thư mục cần quét")
     p_scan.add_argument("--ignore", nargs="*", default=[], help="Phần mở rộng cần bỏ qua (vd: .tmp .part)")
     p_scan.add_argument("-r", "--recursive", action="store_true", help="Quét cả các thư mục con")
+    p_scan.add_argument("--top", type=int, default=0, help="Chỉ hiển thị N nhóm dung lượng lớn nhất")
     p_scan.add_argument("--json", action="store_true", dest="as_json", help="Xuất kết quả dạng JSON")
 
     p_org = sub.add_parser("organize", help="Phân loại file vào thư mục con")
@@ -55,6 +56,8 @@ def run(argv=None):
     try:
         if args.command == "scan":
             stats = scan_directory(args.path, ignore_exts=args.ignore, recursive=args.recursive)
+            if args.top > 0:
+                stats = dict(list(stats.items())[: args.top])
             if args.as_json:
                 print(json.dumps(stats, ensure_ascii=False, indent=2))
                 return 0
