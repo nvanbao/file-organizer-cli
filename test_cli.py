@@ -44,6 +44,14 @@ class TestCli(unittest.TestCase):
         self.assertIn("Archives", out)
         self.assertNotIn("Documents", out)
 
+    def test_scan_ext_filters_extensions(self):
+        (self.root / "a.jpg").write_bytes(b"123")
+        (self.root / "b.txt").write_bytes(b"123")
+        code, out = self.run_cli("scan", str(self.root), "--ext", ".jpg")
+        self.assertEqual(code, 0)
+        self.assertIn("Images", out)
+        self.assertNotIn("Documents", out)
+
     def test_organize_dry_run_and_undo(self):
         (self.root / "doc.pdf").write_bytes(b"abc")
         code, out = self.run_cli("organize", str(self.root), "--dry-run")
