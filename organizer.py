@@ -54,13 +54,20 @@ def _should_ignore(path, ignore_exts=None):
     return path.suffix.lower() in normalized
 
 
-def scan_directory(target_dir, ignore_exts=None, recursive=False):
+def scan_directory(target_dir, ignore_exts=None, recursive=False, include_exts=None):
     """Thống kê số lượng và tổng dung lượng file trong thư mục theo từng nhóm."""
     root = _validate_dir(target_dir)
     stats = {}
+    include_set = (
+        {ext if ext.startswith(".") else f".{ext}" for ext in (e.lower().strip() for e in include_exts) if ext}
+        if include_exts
+        else None
+    )
     entries = root.rglob("*") if recursive else root.iterdir()
     for entry in entries:
         if not entry.is_file() or entry.name == LOG_FILENAME or _should_ignore(entry, ignore_exts):
+            continue
+        if include_set and entry.suffix.lower() not in include_set:
             continue
         category = classify_file(entry)
         if category not in stats:
