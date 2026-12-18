@@ -19,6 +19,7 @@ Công cụ dòng lệnh Python giúp dọn dẹp, phân loại thư mục lộn 
     python cli.py scan C:\Users\PC\Downloads --recursive
     python cli.py scan C:\Users\PC\Downloads --top 3
     python cli.py scan C:\Users\PC\Downloads --ext .jpg .png
+    python cli.py scan C:\Users\PC\Downloads --min-size 1024
     python cli.py organize C:\Users\PC\Downloads --dry-run
     python cli.py organize C:\Users\PC\Downloads --by-date --ignore .exe .part
     python cli.py undo C:\Users\PC\Downloads
