@@ -54,7 +54,7 @@ def _should_ignore(path, ignore_exts=None):
     return path.suffix.lower() in normalized
 
 
-def scan_directory(target_dir, ignore_exts=None, recursive=False, include_exts=None):
+def scan_directory(target_dir, ignore_exts=None, recursive=False, include_exts=None, min_size=0):
     """Thống kê số lượng và tổng dung lượng file trong thư mục theo từng nhóm."""
     root = _validate_dir(target_dir)
     stats = {}
@@ -69,11 +69,14 @@ def scan_directory(target_dir, ignore_exts=None, recursive=False, include_exts=N
             continue
         if include_set and entry.suffix.lower() not in include_set:
             continue
+        size = entry.stat().st_size
+        if size < min_size:
+            continue
         category = classify_file(entry)
         if category not in stats:
             stats[category] = {"count": 0, "bytes": 0}
         stats[category]["count"] += 1
-        stats[category]["bytes"] += entry.stat().st_size
+        stats[category]["bytes"] += size
     return dict(sorted(stats.items(), key=lambda item: (-item[1]["bytes"], item[0])))
 
 
