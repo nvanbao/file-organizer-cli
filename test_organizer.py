@@ -8,6 +8,7 @@ from organizer import (
     clean_empty_dirs,
     find_duplicates,
     format_size,
+    largest_files,
     organize_directory,
     scan_directory,
     undo_organize,
@@ -215,3 +216,18 @@ class TestCleanEmptyDirs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLargestFiles(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_returns_largest_files_sorted_desc(self):
+        (self.root / "a.txt").write_bytes(b"1" * 10)
+        (self.root / "b.txt").write_bytes(b"1" * 50)
+        (self.root / "c.txt").write_bytes(b"1" * 20)
+        top2 = largest_files(self.root, limit=2)
+        self.assertEqual([p.name for p, _ in top2], ["b.txt", "c.txt"])
+        self.assertEqual([s for _, s in top2], [50, 20])
