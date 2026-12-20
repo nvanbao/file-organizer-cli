@@ -235,3 +235,16 @@ def clean_empty_dirs(target_dir, dry_run=False):
             if not dry_run:
                 d.rmdir()
     return sorted(removed)
+
+
+def largest_files(target_dir, limit=5, recursive=False):
+    """Trả về danh sách tối đa `limit` file có dung lượng lớn nhất."""
+    root = _validate_dir(target_dir)
+    entries = root.rglob("*") if recursive else root.iterdir()
+    files = [
+        (entry, entry.stat().st_size)
+        for entry in entries
+        if entry.is_file() and entry.name != LOG_FILENAME
+    ]
+    files.sort(key=lambda item: (-item[1], item[0].name.lower()))
+    return files[:limit]
