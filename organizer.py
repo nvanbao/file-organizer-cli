@@ -248,3 +248,19 @@ def largest_files(target_dir, limit=5, recursive=False):
     ]
     files.sort(key=lambda item: (-item[1], item[0].name.lower()))
     return files[:limit]
+
+
+def extension_summary(target_dir, recursive=False):
+    """Thống kê số lượng và tổng dung lượng theo từng phần mở rộng file."""
+    root = _validate_dir(target_dir)
+    entries = root.rglob("*") if recursive else root.iterdir()
+    summary = {}
+    for entry in entries:
+        if not entry.is_file() or entry.name == LOG_FILENAME:
+            continue
+        ext = entry.suffix.lower() or "(no ext)"
+        if ext not in summary:
+            summary[ext] = {"count": 0, "bytes": 0}
+        summary[ext]["count"] += 1
+        summary[ext]["bytes"] += entry.stat().st_size
+    return dict(sorted(summary.items(), key=lambda item: (-item[1]["bytes"], item[0])))
