@@ -6,6 +6,7 @@ from organizer import (
     LOG_FILENAME,
     classify_file,
     clean_empty_dirs,
+    extension_summary,
     find_duplicates,
     format_size,
     largest_files,
@@ -231,3 +232,18 @@ class TestLargestFiles(unittest.TestCase):
         top2 = largest_files(self.root, limit=2)
         self.assertEqual([p.name for p, _ in top2], ["b.txt", "c.txt"])
         self.assertEqual([s for _, s in top2], [50, 20])
+
+
+class TestExtensionSummary(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_groups_by_lowercase_extension(self):
+        (self.root / "a.JPG").write_bytes(b"123")
+        (self.root / "b.jpg").write_bytes(b"12")
+        (self.root / "README").write_bytes(b"1")
+        res = extension_summary(self.root)
+        self.assertEqual(res[".jpg"], {"count": 2, "bytes": 5})
+        self.assertEqual(res["(no ext)"], {"count": 1, "bytes": 1})
