@@ -264,3 +264,10 @@ def extension_summary(target_dir, recursive=False):
         summary[ext]["count"] += 1
         summary[ext]["bytes"] += entry.stat().st_size
     return dict(sorted(summary.items(), key=lambda item: (-item[1]["bytes"], item[0])))
+
+
+def count_files(target_dir, recursive=False):
+    """Đếm tổng số file (bỏ qua file log) trong thư mục."""
+    root = _validate_dir(target_dir)
+    entries = root.rglob("*") if recursive else root.iterdir()
+    return sum(1 for e in entries if e.is_file() and e.name != LOG_FILENAME)
