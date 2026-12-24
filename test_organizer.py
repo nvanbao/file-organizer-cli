@@ -6,6 +6,7 @@ from organizer import (
     LOG_FILENAME,
     classify_file,
     clean_empty_dirs,
+    count_files,
     extension_summary,
     find_duplicates,
     format_size,
@@ -247,3 +248,18 @@ class TestExtensionSummary(unittest.TestCase):
         res = extension_summary(self.root)
         self.assertEqual(res[".jpg"], {"count": 2, "bytes": 5})
         self.assertEqual(res["(no ext)"], {"count": 1, "bytes": 1})
+
+
+class TestCountFiles(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_counts_flat_and_recursive(self):
+        (self.root / "a.txt").write_bytes(b"1")
+        sub = self.root / "sub"
+        sub.mkdir()
+        (sub / "b.txt").write_bytes(b"2")
+        self.assertEqual(count_files(self.root), 1)
+        self.assertEqual(count_files(self.root, recursive=True), 2)
